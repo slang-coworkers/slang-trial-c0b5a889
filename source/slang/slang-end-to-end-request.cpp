@@ -1124,7 +1124,15 @@ SlangResult EndToEndCompileRequest::maybeWriteContainer(const String& fileName)
     // Only write if there is something to write
     if (writeArtifact)
     {
-        SLANG_RETURN_ON_FAIL(ArtifactContainerUtil::writeContainer(writeArtifact, fileName));
+        const auto res = ArtifactContainerUtil::writeContainer(writeArtifact, fileName);
+        if (SLANG_FAILED(res))
+        {
+            // The full-compile caller (generateOutput) ignores the result of this
+            // function, so the diagnostic in the sink is what makes the failure
+            // visible to the error-count checks that decide the exit status.
+            getSink()->diagnose(Diagnostics::CannotWriteOutputFile{.path = fileName});
+        }
+        return res;
     }
 
     return SLANG_OK;
